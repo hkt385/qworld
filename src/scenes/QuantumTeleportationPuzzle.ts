@@ -6,7 +6,6 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
     private stage = 0;
 
     private quantumLink!: Phaser.GameObjects.Line;
-    
     private bobBox!: Phaser.GameObjects.Rectangle;
 
     private info!: Phaser.GameObjects.Text;
@@ -68,18 +67,29 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
         ).setOrigin(0.5);
 
         // ALICE
-        this.aliceBox = this.add.rectangle(
-            230, 315, 210, 155, 0x253B80
+        this.add.rectangle(
+            230,
+            315,
+            210,
+            155,
+            0x253B80
         ).setStrokeStyle(3, 0x66CCFF);
 
-        this.add.text(230, 250, "ALICE", {
-            fontSize: "25px",
-            color: "#FFFFFF",
-            fontStyle: "bold"
-        }).setOrigin(0.5);
+        this.add.text(
+            230,
+            250,
+            "ALICE",
+            {
+                fontSize: "25px",
+                color: "#FFFFFF",
+                fontStyle: "bold"
+            }
+        ).setOrigin(0.5);
 
         this.alice = this.add.text(
-            230, 315, "|ψ⟩",
+            230,
+            315,
+            "|ψ⟩",
             {
                 fontSize: "42px",
                 color: "#00FFFF"
@@ -88,17 +98,28 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
 
         // BOB
         this.bobBox = this.add.rectangle(
-            width - 230, 315, 210, 155, 0x253B80
+            width - 230,
+            315,
+            210,
+            155,
+            0x253B80
         ).setStrokeStyle(3, 0x66CCFF);
 
-        this.add.text(width - 230, 250, "BOB", {
-            fontSize: "25px",
-            color: "#FFFFFF",
-            fontStyle: "bold"
-        }).setOrigin(0.5);
+        this.add.text(
+            width - 230,
+            250,
+            "BOB",
+            {
+                fontSize: "25px",
+                color: "#FFFFFF",
+                fontStyle: "bold"
+            }
+        ).setOrigin(0.5);
 
         this.bob = this.add.text(
-            width - 230, 315, "|0⟩",
+            width - 230,
+            315,
+            "|0⟩",
             {
                 fontSize: "42px",
                 color: "#00FFFF"
@@ -146,7 +167,7 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
             415,
             "",
             {
-                fontSize: "30px",
+                fontSize: "25px",
                 color: "#00FFAA",
                 fontStyle: "bold"
             }
@@ -166,20 +187,9 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
         ).setOrigin(0.5);
 
         // MAIN ACTION BUTTONS
-        this.createButton(
-            190, 530, "ENTANGLE",
-            () => this.entangle()
-        );
-
-        this.createButton(
-            420, 530, "MEASURE",
-            () => this.measure()
-        );
-
-        this.createButton(
-            650, 530, "SEND BITS",
-            () => this.sendBits()
-        );
+        this.createButton(190, 530, "ENTANGLE", () => this.entangle());
+        this.createButton(420, 530, "MEASURE", () => this.measure());
+        this.createButton(650, 530, "SEND BITS", () => this.sendBits());
 
         // CORRECTION GATES
         this.add.text(
@@ -238,6 +248,7 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
         });
     }
 
+    // BUTTON CREATION
     private createButton(
         x: number,
         y: number,
