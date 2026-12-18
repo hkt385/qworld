@@ -6,7 +6,7 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
     private stage = 0;
 
     private quantumLink!: Phaser.GameObjects.Line;
-    private aliceBox!: Phaser.GameObjects.Rectangle;
+    
     private bobBox!: Phaser.GameObjects.Rectangle;
 
     private info!: Phaser.GameObjects.Text;
