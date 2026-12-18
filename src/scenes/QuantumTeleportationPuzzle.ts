@@ -2,21 +2,32 @@
 import Phaser from "phaser";
 import AudioManager from "../utils/AudioManager";
 
+type GameButton = {
+    box: Phaser.GameObjects.Rectangle;
+    text: Phaser.GameObjects.Text;
+};
+
 export default class QuantumTeleportationPuzzle extends Phaser.Scene {
     private stage = 0;
+    private classicalBits = "";
+    private correctGate = "";
+    private bitsDelivered = false;
+    private isSending = false;
+    private completed = false;
 
-    private quantumLink!: Phaser.GameObjects.Line;
-    private bobBox!: Phaser.GameObjects.Rectangle;
-
-    private info!: Phaser.GameObjects.Text;
     private alice!: Phaser.GameObjects.Text;
     private bob!: Phaser.GameObjects.Text;
+    private quantumLink!: Phaser.GameObjects.Line;
     private networkStatus!: Phaser.GameObjects.Text;
+    private instruction!: Phaser.GameObjects.Text;
     private feedback!: Phaser.GameObjects.Text;
     private bitsDisplay!: Phaser.GameObjects.Text;
 
-    private classicalBits = "";
-    private correctGate = "";
+    private entangleButton!: GameButton;
+    private measureButton!: GameButton;
+    private sendButton!: GameButton;
+    private gateButtons: Record<string, GameButton> = {};
+    private continueButton!: GameButton;
 
     constructor() {
         super("QuantumTeleportationPuzzle");
@@ -24,313 +35,317 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
 
     create() {
         AudioManager.play(this, "puzzleMusic", 0.05);
-        localStorage.setItem("currentScene", "QuantumTeleportationPuzzle");
 
         const width = this.scale.width;
+        const height = this.scale.height;
 
-        this.cameras.main.setBackgroundColor("#12082A");
+        this.cameras.main.setBackgroundColor("#100820");
 
-        // TITLE
-        this.add.text(
-            width / 2,
-            35,
-            "QUANTUM TELEPORTATION",
+        // Background decoration
+        const background = this.add.graphics();
+        background.fillStyle(0x241044, 0.5);
+        background.fillCircle(100, 120, 150);
+        background.fillCircle(width - 100, height - 80, 180);
+
+        // Header
+        this.add.text(width / 2, 28, "QUANTUM COMMUNICATION NETWORK", {
+            fontFamily: "monospace",
+            fontSize: "27px",
+            color: "#FFD84D",
+            fontStyle: "bold"
+        }).setOrigin(0.5);
+
+        this.add.text(width / 2, 63,
+            "A quantum teleportation challenge: Alice → Bob", {
+                fontFamily: "monospace",
+                fontSize: "14px",
+                color: "#C9B6F5"
+            }).setOrigin(0.5);
+
+        // Instruction panel
+        const instructionPanel = this.add.rectangle(
+            width / 2, 119, width - 100, 76, 0x28164A
+        ).setStrokeStyle(2, 0x8C61D9);
+
+        instructionPanel.setAlpha(0.95);
+
+        this.instruction = this.add.text(
+            width / 2, 119,
+            "STEP 1 — CREATE AN ENTANGLED PAIR\nClick ENTANGLE to establish the quantum connection.",
             {
-                fontSize: "30px",
-                color: "#FFD700",
-                fontStyle: "bold"
-            }
-        ).setOrigin(0.5);
-
-        this.add.text(
-            width / 2,
-            72,
-            "Transfer a quantum state from Alice to Bob",
-            {
-                fontSize: "16px",
-                color: "#C9B8FF"
-            }
-        ).setOrigin(0.5);
-
-        // INSTRUCTIONS
-        this.info = this.add.text(
-            width / 2,
-            125,
-            "STEP 1: Establish an entangled quantum pair.\nClick ENTANGLE to begin.",
-            {
-                fontSize: "19px",
+                fontFamily: "monospace",
+                fontSize: "15px",
                 color: "#FFFFFF",
                 align: "center",
-                lineSpacing: 8,
-                wordWrap: { width: 850 }
+                lineSpacing: 7,
+                wordWrap: { width: width - 150 }
             }
         ).setOrigin(0.5);
 
-        // ALICE
+        // Alice and Bob panels
+        const panelY = 310;
+        const panelWidth = 245;
+        const panelHeight = 180;
+        const aliceX = width * 0.22;
+        const bobX = width * 0.78;
+
         this.add.rectangle(
-            230,
-            315,
-            210,
-            155,
-            0x253B80
-        ).setStrokeStyle(3, 0x66CCFF);
+            aliceX, panelY, panelWidth, panelHeight, 0x233D79
+        ).setStrokeStyle(3, 0x55D9FF);
 
-        this.add.text(
-            230,
-            250,
-            "ALICE",
-            {
-                fontSize: "25px",
-                color: "#FFFFFF",
-                fontStyle: "bold"
-            }
-        ).setOrigin(0.5);
+        this.add.rectangle(
+            bobX, panelY, panelWidth, panelHeight, 0x233D79
+        ).setStrokeStyle(3, 0x55D9FF);
 
-        this.alice = this.add.text(
-            230,
-            315,
-            "|ψ⟩",
-            {
-                fontSize: "42px",
-                color: "#00FFFF"
-            }
-        ).setOrigin(0.5);
+        this.add.text(aliceX, panelY - 62, "ALICE", {
+            fontFamily: "monospace",
+            fontSize: "23px",
+            color: "#FFFFFF",
+            fontStyle: "bold"
+        }).setOrigin(0.5);
 
-        // BOB
-        this.bobBox = this.add.rectangle(
-            width - 230,
-            315,
-            210,
-            155,
-            0x253B80
-        ).setStrokeStyle(3, 0x66CCFF);
+        this.add.text(bobX, panelY - 62, "BOB", {
+            fontFamily: "monospace",
+            fontSize: "23px",
+            color: "#FFFFFF",
+            fontStyle: "bold"
+        }).setOrigin(0.5);
 
-        this.add.text(
-            width - 230,
-            250,
-            "BOB",
-            {
-                fontSize: "25px",
-                color: "#FFFFFF",
-                fontStyle: "bold"
-            }
-        ).setOrigin(0.5);
+        this.alice = this.add.text(aliceX, panelY, "|ψ⟩", {
+            fontFamily: "monospace",
+            fontSize: "43px",
+            color: "#00F5FF"
+        }).setOrigin(0.5);
 
-        this.bob = this.add.text(
-            width - 230,
-            315,
-            "|0⟩",
-            {
-                fontSize: "42px",
-                color: "#00FFFF"
-            }
-        ).setOrigin(0.5);
+        this.bob = this.add.text(bobX, panelY, "|0⟩", {
+            fontFamily: "monospace",
+            fontSize: "43px",
+            color: "#00F5FF"
+        }).setOrigin(0.5);
 
-        // QUANTUM CHANNEL
+        // Quantum channel
         this.quantumLink = this.add.line(
-            width / 2,
-            315,
-            -280,
-            0,
-            280,
-            0,
-            0x555555
-        )
-        .setLineWidth(8)
-        .setAlpha(0.3);
+            width / 2, panelY, 0, 0,
+            bobX - aliceX - panelWidth, 0, 0x777777
+        ).setLineWidth(8).setAlpha(0.35);
 
-        this.add.text(
-            width / 2,
-            260,
-            "QUANTUM CHANNEL",
-            {
-                fontSize: "16px",
-                color: "#AAAAAA"
-            }
-        ).setOrigin(0.5);
+        this.add.text(width / 2, panelY - 45, "QUANTUM CHANNEL", {
+            fontFamily: "monospace",
+            fontSize: "13px",
+            color: "#BBA5E8"
+        }).setOrigin(0.5);
 
-        // NETWORK STATUS
+        // Network status
         this.networkStatus = this.add.text(
-            width / 2,
-            345,
-            "🔴 OFFLINE",
-            {
-                fontSize: "19px",
-                color: "#FF5555",
+            width / 2, panelY + 38, "● OFFLINE", {
+                fontFamily: "monospace",
+                fontSize: "17px",
+                color: "#FF6666",
                 fontStyle: "bold"
             }
         ).setOrigin(0.5);
 
-        // CLASSICAL BITS
+        // Measurement information
         this.bitsDisplay = this.add.text(
-            width / 2,
-            415,
-            "",
-            {
-                fontSize: "25px",
-                color: "#00FFAA",
+            width / 2, 425, "CLASSICAL BITS: NOT GENERATED", {
+                fontFamily: "monospace",
+                fontSize: "16px",
+                color: "#64FFD0",
                 fontStyle: "bold"
             }
         ).setOrigin(0.5);
 
-        // FEEDBACK
         this.feedback = this.add.text(
-            width / 2,
-            455,
-            "",
-            {
-                fontSize: "17px",
-                color: "#FFFFFF",
+            width / 2, 465, "Follow the steps to teleport Alice's quantum state.", {
+                fontFamily: "monospace",
+                fontSize: "13px",
+                color: "#E5D9FF",
                 align: "center",
-                wordWrap: { width: 850 }
+                wordWrap: { width: width - 100 }
             }
         ).setOrigin(0.5);
 
-        // MAIN ACTION BUTTONS
-        this.createButton(190, 530, "ENTANGLE", () => this.entangle());
-        this.createButton(420, 530, "MEASURE", () => this.measure());
-        this.createButton(650, 530, "SEND BITS", () => this.sendBits());
+        // Main action buttons
+        const actionY = 535;
+        const actionWidth = 190;
 
-        // CORRECTION GATES
-        this.add.text(
-            width / 2,
-            600,
-            "SELECT BOB'S CORRECTION GATE",
-            {
-                fontSize: "17px",
-                color: "#FFD700",
+        this.entangleButton = this.createButton(
+            width * 0.22, actionY, actionWidth, 52,
+            "ENTANGLE", () => this.entangle()
+        );
+
+        this.measureButton = this.createButton(
+            width * 0.43, actionY, actionWidth, 52,
+            "MEASURE", () => this.measure()
+        );
+
+        this.sendButton = this.createButton(
+            width * 0.64, actionY, actionWidth, 52,
+            "SEND BITS", () => this.sendBits()
+        );
+
+        this.createButton(
+            width * 0.86, actionY, 135, 52,
+            "RESET", () => this.resetPuzzle()
+        );
+
+        // Correction gates
+        this.add.text(width / 2, 595,
+            "SELECT BOB'S CORRECTION GATE", {
+                fontFamily: "monospace",
+                fontSize: "15px",
+                color: "#FFD84D",
                 fontStyle: "bold"
-            }
-        ).setOrigin(0.5);
+            }).setOrigin(0.5);
+
+        const gateWidth = 150;
+        const gateY = 655;
+        const gateGap = 175;
+        const startX = width / 2 - gateGap * 1.5;
 
         const gates = [
-            { x: 260, label: "I", description: "No flip" },
-            { x: 490, label: "X", description: "Bit flip" },
-            { x: 720, label: "Z", description: "Phase flip" },
-            { x: 950, label: "XZ", description: "Both flips" }
+            { key: "I", description: "No correction" },
+            { key: "X", description: "Bit flip" },
+            { key: "Z", description: "Phase flip" },
+            { key: "XZ", description: "Both flips" }
         ];
 
-        gates.forEach(gate => {
-            const button = this.add.rectangle(
-                gate.x,
-                665,
-                170,
-                55,
-                0x54238C
-            )
-            .setStrokeStyle(2, 0xB99AFF)
-            .setInteractive({ useHandCursor: true });
+        gates.forEach((gate, index) => {
+            const x = startX + index * gateGap;
 
-            this.add.text(
-                gate.x,
-                650,
-                gate.label,
-                {
-                    fontSize: "23px",
-                    color: "#FFFFFF",
-                    fontStyle: "bold"
-                }
-            ).setOrigin(0.5);
-
-            this.add.text(
-                gate.x,
-                677,
-                gate.description,
-                {
-                    fontSize: "13px",
-                    color: "#D8C8FF"
-                }
-            ).setOrigin(0.5);
-
-            button.on("pointerdown", () => {
-                this.checkGate(gate.label);
-            });
+            this.gateButtons[gate.key] = this.createButton(
+                x, gateY, gateWidth, 55,
+                gate.key + "  ·  " + gate.description,
+                () => this.checkGate(gate.key),
+                0x42236F,
+                12
+            );
         });
+
+        this.continueButton = this.createButton(
+            width / 2, 705, 230, 38,
+            "CONTINUE TO QUIZ 9",
+            () => this.goToQuiz(),
+            0x167D65,
+            13
+        );
+
+        this.setButtonEnabled(this.continueButton, false);
+        this.updateControls();
     }
 
-    // BUTTON CREATION
     private createButton(
         x: number,
         y: number,
+        width: number,
+        height: number,
         label: string,
-        callback: () => void
-    ) {
-        const button = this.add.rectangle(
-            x,
-            y,
-            190,
-            52,
-            0x6A0DAD
+        callback: () => void,
+        color = 0x6814A8,
+        fontSize = 15
+    ): GameButton {
+        const box = this.add.rectangle(
+            x, y, width, height, color
         )
-        .setStrokeStyle(2, 0xFFFFFF)
-        .setInteractive({ useHandCursor: true });
+            .setStrokeStyle(2, 0xD6B7FF)
+            .setInteractive({ useHandCursor: true });
 
-        this.add.text(
-            x,
-            y,
-            label,
-            {
-                fontSize: "18px",
-                color: "#FFFFFF",
-                fontStyle: "bold"
+        const text = this.add.text(x, y, label, {
+            fontFamily: "monospace",
+            fontSize: `${fontSize}px`,
+            color: "#FFFFFF",
+            fontStyle: "bold",
+            align: "center",
+            wordWrap: { width: width - 12 }
+        }).setOrigin(0.5);
+
+        box.on("pointerover", () => {
+            if (box.input?.enabled) {
+                box.setStrokeStyle(3, 0xFFFFFF);
             }
-        ).setOrigin(0.5);
+        });
 
-        button.on("pointerdown", callback);
+        box.on("pointerout", () => {
+            box.setStrokeStyle(2, 0xD6B7FF);
+        });
+
+        box.on("pointerdown", () => {
+            if (box.input?.enabled) callback();
+        });
+
+        return { box, text };
     }
 
-    // STEP 1: ENTANGLEMENT
-    private entangle() {
-        if (this.stage !== 0) {
-            this.feedback.setText(
-                "The entangled pair has already been established."
-            );
-            return;
+    private setButtonEnabled(button: GameButton, enabled: boolean) {
+        if (enabled) {
+            button.box.setInteractive({ useHandCursor: true });
+            button.box.setAlpha(1);
+            button.text.setAlpha(1);
+        } else {
+            button.box.disableInteractive();
+            button.box.setAlpha(0.35);
+            button.text.setAlpha(0.45);
         }
+    }
+
+    private updateControls() {
+        this.setButtonEnabled(this.entangleButton, this.stage === 0);
+        this.setButtonEnabled(this.measureButton, this.stage === 1);
+        this.setButtonEnabled(
+            this.sendButton, this.stage === 2 && !this.isSending
+        );
+
+        Object.entries(this.gateButtons).forEach(([gate, button]) => {
+            this.setButtonEnabled(
+                button,
+                this.stage === 3 && this.bitsDelivered && !this.completed
+            );
+        });
+
+        this.setButtonEnabled(this.continueButton, this.completed);
+    }
+
+    private entangle() {
+        if (this.stage !== 0) return;
 
         this.stage = 1;
 
         this.alice.setText("|Φ+⟩");
         this.bob.setText("|Φ+⟩");
 
-        this.networkStatus.setText("🟢 ENTANGLED");
-        this.networkStatus.setColor("#00FF88");
+        this.networkStatus.setText("● QUANTUM LINK ACTIVE");
+        this.networkStatus.setColor("#54FF9B");
 
-        this.quantumLink.setStrokeStyle(8, 0x00FFFF);
+        this.quantumLink.setStrokeStyle(8, 0x00F5FF);
         this.quantumLink.setAlpha(1);
 
         this.tweens.add({
             targets: this.quantumLink,
             alpha: { from: 0.35, to: 1 },
-            duration: 700,
+            duration: 800,
             yoyo: true,
             repeat: -1
         });
 
-        this.info.setText(
-            "STEP 2: Perform a Bell-state measurement.\nAlice and Bob share an entangled pair."
+        this.instruction.setText(
+            "STEP 2 — MEASURE ALICE'S ENTANGLED QUBITS\nThe shared entangled pair is ready. Click MEASURE."
         );
 
+        this.feedback.setColor("#75FFD1");
         this.feedback.setText(
-            "Entanglement established! Now measure Alice's qubits."
+            "Entanglement established! Alice and Bob now share a Bell pair."
         );
+
+        this.updateControls();
     }
 
-    // STEP 2: MEASUREMENT
     private measure() {
-        if (this.stage !== 1) {
-            this.feedback.setText(
-                "First establish the entangled pair."
-            );
-            return;
-        }
+        if (this.stage !== 1) return;
 
         this.stage = 2;
 
         const outcomes = ["00", "01", "10", "11"];
-
-        this.classicalBits =
-            Phaser.Utils.Array.GetRandom(outcomes);
+        this.classicalBits = Phaser.Utils.Array.GetRandom(outcomes);
 
         const corrections: Record<string, string> = {
             "00": "I",
@@ -341,140 +356,193 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
 
         this.correctGate = corrections[this.classicalBits];
 
-        this.alice.setText(
-            "MEASURED\n" + this.classicalBits
-        );
+        this.alice.setText("MEASURED\n" + this.classicalBits);
 
         this.bitsDisplay.setText(
-            "Measurement result: " + this.classicalBits
+            "MEASUREMENT RESULT:  " + this.classicalBits
         );
 
-        this.info.setText(
-            "STEP 3: Send the two classical bits to Bob."
+        this.instruction.setText(
+            "STEP 3 — TRANSMIT THE CLASSICAL BITS\nAlice has measured the pair. Send the two bits to Bob."
         );
 
+        this.feedback.setColor("#E5D9FF");
         this.feedback.setText(
-            "Alice's Bell measurement produced " +
-            this.classicalBits +
-            ". These bits determine Bob's correction."
+            "Alice obtained " + this.classicalBits +
+            ". Bob needs these two classical bits to determine the correction."
         );
+
+        this.updateControls();
     }
 
-    // STEP 3: CLASSICAL COMMUNICATION
     private sendBits() {
-        if (this.stage !== 2) {
-            this.feedback.setText(
-                "Measure Alice's qubits first."
-            );
-            return;
-        }
+        if (this.stage !== 2 || this.isSending) return;
 
         this.stage = 3;
+        this.isSending = true;
+        this.bitsDelivered = false;
 
-        this.info.setText(
-            "STEP 4: Bob receives the classical information."
+        this.instruction.setText(
+            "STEP 4 — SENDING CLASSICAL INFORMATION\nWatch the two-bit message travel from Alice to Bob."
         );
 
-        this.feedback.setText(
-            "Transmitting classical bits..."
-        );
+        this.feedback.setText("Transmitting classical bits to Bob...");
+
+        this.updateControls();
 
         const width = this.scale.width;
-
+        const startX = width * 0.22;
+        const endX = width * 0.78;
         const packet = this.add.text(
-            350,
-            370,
-            this.classicalBits,
-            {
-                fontSize: "30px",
-                color: "#00FFAA",
-                backgroundColor: "#222222",
-                padding: {
-                    x: 12,
-                    y: 8
-                }
+            startX, 310, this.classicalBits, {
+                fontFamily: "monospace",
+                fontSize: "28px",
+                color: "#00FFB3",
+                backgroundColor: "#251344",
+                padding: { x: 12, y: 8 }
             }
         ).setOrigin(0.5);
 
         this.tweens.add({
             targets: packet,
-            x: width - 230,
-            duration: 1600,
-            ease: "Linear",
-
+            x: endX,
+            duration: 1700,
+            ease: "Sine.easeInOut",
             onComplete: () => {
                 packet.destroy();
 
+                this.isSending = false;
+                this.bitsDelivered = true;
+
                 this.bitsDisplay.setText(
-                    "BOB RECEIVED: " + this.classicalBits
+                    "BOB RECEIVED CLASSICAL BITS:  " + this.classicalBits
                 );
 
-                this.feedback.setText(
-                    "Classical bits successfully received!\n" +
-                    "Choose the correction gate that matches the result."
+                this.instruction.setText(
+                    "STEP 5 — CORRECT BOB'S QUBIT\nChoose the gate that matches Alice's measurement result."
                 );
+
+                this.feedback.setColor("#75FFD1");
+                this.feedback.setText(
+                    "Message received! Select the correct correction gate below."
+                );
+
+                this.updateControls();
             }
         });
     }
 
-    // STEP 4: CORRECTION GATE
     private checkGate(choice: string) {
-        if (this.stage !== 3) {
-            this.feedback.setText(
-                "Complete entanglement, measurement and transmission first."
-            );
-            return;
-        }
+        if (
+            this.stage !== 3 ||
+            !this.bitsDelivered ||
+            this.completed
+        ) return;
 
         if (choice !== this.correctGate) {
             this.feedback.setColor("#FF7777");
-
             this.feedback.setText(
-                "Incorrect gate!\n" +
-                "Bob received " + this.classicalBits +
-                ". Think about the bit and phase corrections needed."
+                "Not quite! Bob received " + this.classicalBits +
+                ". Consider which bit-flip and phase-flip correction is required."
             );
+
+            this.tweens.add({
+                targets: this.gateButtons[choice].box,
+                x: "+=6",
+                duration: 60,
+                yoyo: true,
+                repeat: 2
+            });
 
             return;
         }
 
-        this.stage = 4;
+        this.completePuzzle(choice);
+    }
 
-        this.feedback.setColor("#00FF88");
+    private completePuzzle(choice: string) {
+        this.completed = true;
+        this.stage = 4;
 
         this.bob.setText("|ψ⟩");
 
-        this.networkStatus.setText(
-            "🟢 TELEPORTATION COMPLETE"
-        );
+        this.networkStatus.setText("● TELEPORTATION SUCCESSFUL");
+        this.networkStatus.setColor("#54FF9B");
 
-        this.info.setText(
-            "🎉 QUANTUM TELEPORTATION SUCCESSFUL!"
+        this.instruction.setText(
+            "SUCCESS! ALICE'S QUANTUM STATE HAS BEEN RECONSTRUCTED BY BOB."
         );
 
         this.bitsDisplay.setText(
-            "Correct gate applied: " + choice
+            "BITS: " + this.classicalBits + "     CORRECTION: " + choice
         );
 
+        this.feedback.setColor("#75FFD1");
         this.feedback.setText(
-            "Bob has reconstructed Alice's original quantum state!\n" +
-            "The original state is not copied. Teleportation consumes " +
-            "the original state during the protocol.\n\n" +
+            "Excellent work! Bob has reconstructed Alice's original quantum state.\n" +
+            "The original state is consumed during teleportation; it is not copied.\n" +
             "This is consistent with the No-Cloning Theorem."
         );
 
         this.tweens.add({
-            targets: this.bobBox,
-            scaleX: 1.08,
-            scaleY: 1.08,
-            duration: 400,
+            targets: this.bob,
+            scale: 1.25,
+            duration: 350,
             yoyo: true
         });
 
-        // CONTINUE TO QUIZ 9
-        this.time.delayedCall(5000, () => {
-            AudioManager.stop(this, "puzzleMusic");
-            this.scene.start("Quiz9");
+        this.tweens.add({
+            targets: this.quantumLink,
+            alpha: { from: 0.4, to: 1 },
+            duration: 350,
+            yoyo: true,
+            repeat: 2
         });
+
+        this.updateControls();
+
+        this.time.delayedCall(5000, () => {
+            if (this.scene.isActive()) {
+                this.goToQuiz();
+            }
+        });
+    }
+
+    private resetPuzzle() {
+        this.tweens.killTweensOf(this.quantumLink);
+
+        this.stage = 0;
+        this.classicalBits = "";
+        this.correctGate = "";
+        this.bitsDelivered = false;
+        this.isSending = false;
+        this.completed = false;
+
+        this.alice.setText("|ψ⟩");
+        this.bob.setText("|0⟩");
+
+        this.quantumLink.setStrokeStyle(8, 0x777777);
+        this.quantumLink.setAlpha(0.35);
+
+        this.networkStatus.setText("● OFFLINE");
+        this.networkStatus.setColor("#FF6666");
+
+        this.bitsDisplay.setText("CLASSICAL BITS: NOT GENERATED");
+
+        this.instruction.setText(
+            "STEP 1 — CREATE AN ENTANGLED PAIR\nClick ENTANGLE to establish the quantum connection."
+        );
+
+        this.feedback.setColor("#E5D9FF");
+        this.feedback.setText("Puzzle reset. Start again!");
+
+        this.updateControls();
+    }
+
+    private goToQuiz() {
+        if (!this.completed) return;
+
+        AudioManager.stop(this, "puzzleMusic");
+        this.scene.start("Quiz9");
     }
 }
