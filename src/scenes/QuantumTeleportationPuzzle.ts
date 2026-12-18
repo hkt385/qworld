@@ -295,12 +295,12 @@ export default class QuantumTeleportationPuzzle extends Phaser.Scene {
             this.sendButton, this.stage === 2 && !this.isSending
         );
 
-        Object.entries(this.gateButtons).forEach(([gate, button]) => {
-            this.setButtonEnabled(
-                button,
-                this.stage === 3 && this.bitsDelivered && !this.completed
-            );
-        });
+        Object.values(this.gateButtons).forEach((button) => {
+    this.setButtonEnabled(
+        button,
+        this.stage === 3 && this.bitsDelivered && !this.completed
+    );
+});
 
         this.setButtonEnabled(this.continueButton, this.completed);
     }
